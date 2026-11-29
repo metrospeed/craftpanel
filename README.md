@@ -5,6 +5,7 @@ A self-hosted web panel for running Minecraft servers on a Linux machine, in the
 - **One-click servers**: Paper, Purpur, Folia, Fabric, Forge, NeoForge, Vanilla, or your own jar. Pick a version and CraftPanel downloads and installs it.
 - **Automatic Java**: each server gets the Java version its Minecraft version needs (8, 17, 21 or 25). Eclipse Temurin is downloaded on demand, so you don't install Java yourself.
 - **Mods and plugins from Modrinth**: search, install with dependencies, update, enable/disable or remove, all from the browser. Manually uploaded jars are recognised too.
+- **Modpacks**: pick a Fabric, Forge or NeoForge modpack from Modrinth (or upload a `.mrpack`) and CraftPanel installs the right loader and Minecraft version, the pack's server-side mods and its config overrides.
 - **One domain for everything (Velocity)**: turn on the network and CraftPanel runs a Velocity proxy and keeps every config file in sync. Players join `play.example.com`, switch servers with `/server survival`, or go straight to `survival.play.example.com`.
 - **Backups**: one-click and scheduled `.tar.gz` backups (taken safely while the server runs), retention, download, one-click restore, and an optional second copy on a NAS (local backups stay for quick restores).
 - **AI agents (MCP)**: connect Claude Code, Codex, Cursor or any MCP client by pasting one block of setup instructions into it.
@@ -50,7 +51,7 @@ Installs made before v1.1.0 don't have the updater yet: run the install command 
 CraftPanel runs well in an LXC container (tested on Proxmox VE with the Debian 13 template):
 
 1. **Create CT** from `debian-13-standard`: unprivileged, **Options → Features → Nesting** on (needed for systemd).
-2. Size it for your servers: 2 cores and 2 GB RAM for the panel plus the proxy, then add the memory you plan to give each Minecraft server (e.g. 4 GB per modded server). A 32 GB+ disk leaves room for worlds and backups.
+2. Size it for your servers: 2 cores and 2 GB RAM for the operating system, panel and proxy, then add each Minecraft server's Java heap limit (e.g. 4 GB per modded server) plus roughly 1–1.5 GB per game server for JVM overhead. The heap limit is not a cap on total process memory. A 32 GB+ disk leaves room for worlds and backups.
 3. Give it a static IP or a DHCP reservation, since your router forwards port 25565 to it.
 4. Open the container's **Console** in Proxmox, log in as root and run:
    ```bash
@@ -63,6 +64,7 @@ Turn on **Start at boot** for the container: CraftPanel then starts with it and 
 
 1. **New server**: choose a type, version and memory, accept the EULA. To bring an existing world (a singleplayer save or another server's world), upload it as a `.zip`/`.tar.gz` or pick its folder under **World**; otherwise a new world is generated. The console shows the install progress, then press **Start**.
    macOS metadata (`__MACOSX`, `._*`, `.DS_Store`) is stripped automatically from uploaded worlds and archives. When you press **Start**, CraftPanel checks the world's datapacks against the server's Minecraft version: packs made for another version can be updated (from Modrinth) or disabled with one click, since a single incompatible pack stops the server from loading the world. Disabled packs are kept in `disabled-datapacks/`.
+   **Modpacks:** choose **Modpack** as the type, then search Modrinth and pick a version, or upload a `.mrpack` exported from the Modrinth app, Prism Launcher or packwiz. The pack decides the loader and versions. Client-only mods are left out, and `overrides/` and `server-overrides/` are applied on top. Quilt packs and CurseForge zips are not supported.
 2. **Plugins / Mods** tab: browse Modrinth (filtered to your loader and Minecraft version) and click Install. Restart the server to load new content.
 3. **Backups** tab: back up now, or enable a schedule (e.g. every 6 hours, keep 10).
 

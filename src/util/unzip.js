@@ -68,16 +68,21 @@ function readData(fd, entry) {
   throw new Error(`Unsupported compression in ${entry.name}`);
 }
 
-/** Extract everything except macOS metadata (__MACOSX, ._*, .DS_Store). */
-function extract(zipFile, destDir) {
+/**
+ * Extract everything except macOS metadata (__MACOSX, ._*, .DS_Store). With
+ * `prefix`, only entries under that folder are extracted, without the prefix.
+ */
+function extract(zipFile, destDir, { prefix = '' } = {}) {
   const fd = fs.openSync(zipFile, 'r');
   try {
     const entries = readEntries(fd, fs.fstatSync(fd).size);
     let files = 0;
     for (const entry of entries) {
       if (isMacJunk(entry.name)) continue;
-      const target = safeJoin(destDir, entry.name);
-      if (entry.name.endsWith('/')) {
+      const name = entry.name.replace(/\\/g, '/');
+      if (prefix && (!name.startsWith(prefix) || name === prefix)) continue;
+      const target = safeJoin(destDir, name.slice(prefix.length));
+      if (name.endsWith('/')) {
         fs.mkdirSync(target, { recursive: true });
         continue;
       }

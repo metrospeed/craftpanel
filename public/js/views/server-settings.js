@@ -21,8 +21,9 @@ export default async function settingsTab(el, s) {
               <span class="hint">${s.joinedNetwork ? 'Internal port; players join through the proxy.' : s.isProxy ? 'Players connect to this port (25565 is the Minecraft default).' : 'Players connect to this port directly.'}</span>
             </label>
             <div class="field full">
-              <span style="font-size:12.5px;font-weight:600;color:var(--text-2)">Memory: <b style="color:var(--text)" id="mem">${(s.memoryMb / 1024).toFixed(1)} GB</b></span>
+              <span style="font-size:12.5px;font-weight:600;color:var(--text-2)">Java heap limit: <b style="color:var(--text)" id="mem">${(s.memoryMb / 1024).toFixed(1)} GB</b></span>
               <input type="range" name="memoryMb" min="512" max="32768" step="256" value="${s.memoryMb}" ${admin ? '' : 'disabled'} />
+              <span class="hint">Java also needs memory outside its heap. Leave room for JVM overhead and the operating system.</span>
             </div>
             <label class="check">
               <input type="checkbox" name="autostart" ${s.autostart ? 'checked' : ''} />
@@ -98,6 +99,15 @@ export default async function settingsTab(el, s) {
                 Currently ${typeName(s.type)} <b>${s.mcVersion}</b>${s.loaderVersion ? html` with loader <b>${s.loaderVersion}</b>` : ''}${s.build ? html`, build ${s.build}` : ''}.
                 Reinstalling downloads the server again; worlds, configs, plugins and mods are kept.
               </p>
+              ${s.modpack
+                ? html`<p class="muted" style="margin:0">
+                    Installed from the modpack
+                    ${s.modpack.slug
+                      ? html`<a href="https://modrinth.com/modpack/${s.modpack.slug}" target="_blank" rel="noopener"><b>${s.modpack.name}</b></a>`
+                      : html`<b>${s.modpack.name}</b>`}${s.modpack.version ? html` <b>${s.modpack.version}</b>` : ''}.
+                    Changing the Minecraft or loader version can break the pack's mods.
+                  </p>`
+                : ''}
               <div class="row"><button class="btn" id="reinstall" ${s.type === 'custom' ? 'disabled' : ''}>${icon('refresh')}Change version / reinstall…</button></div>
             </div>
             <div class="card card-body stack" style="margin-top:16px;border-color:rgba(248,81,73,.35)">
