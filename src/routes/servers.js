@@ -11,10 +11,6 @@ const { ah, folderUpload } = require('./util');
 
 const router = express.Router();
 
-// Fields any user with access may change; the rest (Java path, JVM flags,
-// ports, memory...) can run arbitrary code or affect the host, so admin only.
-const USER_FIELDS = ['autostart', 'autoRestart', 'backup', 'restartAt'];
-
 router.get('/types', (req, res) => res.json(providers.list()));
 
 router.get(
@@ -75,7 +71,7 @@ byId.get('/', (req, res) => res.json(servers.view(servers.get(req.params.id))));
 
 byId.patch('/', (req, res) => {
   const patch = { ...(req.body || {}) };
-  if (!req.user.admin) for (const k of Object.keys(patch)) if (!USER_FIELDS.includes(k)) delete patch[k];
+  if (!req.user.admin) for (const k of Object.keys(patch)) if (!servers.USER_FIELDS.includes(k)) delete patch[k];
   res.json(servers.view(servers.update(req.params.id, patch)));
 });
 

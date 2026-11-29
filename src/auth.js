@@ -107,6 +107,70 @@ function purgeSessions(userId) {
   store.save();
 }
 
+// API tokens for AI agents (MCP) -------------------------------------------
+// A token acts as its owner, so it can never do more than the user can in the
+// panel. Read-only tokens only get the tools that look at things.
+
+const TOKEN_PREFIX = 'cp_';
+
+function publicToken(t) {
+  return { id: t.id, name: t.name, readOnly: !!t.readOnly, hint: t.hint, createdAt: t.createdAt, lastUsedAt: t.lastUsedAt || null };
+}
+
+function listTokens(userId) {
+  return store.db.apiTokens.filter((t) => t.userId === userId).map(publicToken);
+}
+
+function createToken(user, { name, readOnly = false } = {}) {
+  const label = String(name || '').trim().slice(0, 64) || 'AI agent';
+  if (store.db.apiTokens.filter((t) => t.userId === user.id).length >= 25) {
+    throw Object.assign(new Error('You already have 25 agent tokens; revoke one first'), { status: 400 });
+  }
+  const token = TOKEN_PREFIX + crypto.randomBytes(32).toString('base64url');
+  const record = {
+    id: crypto.randomUUID(),
+    userId: user.id,
+    name: label,
+    readOnly: !!readOnly,
+    key: tokenKey(token),
+    hint: token.slice(-4),
+    createdAt: new Date().toISOString(),
+    lastUsedAt: null,
+  };
+  store.db.apiTokens.push(record);
+  store.save();
+  return { token, record: publicToken(record) };
+}
+
+function revokeToken(userId, id) {
+  const before = store.db.apiTokens.length;
+  store.db.apiTokens = store.db.apiTokens.filter((t) => !(t.id === id && t.userId === userId));
+  if (store.db.apiTokens.length === before) throw Object.assign(new Error('Token not found'), { status: 404 });
+  store.save();
+}
+
+function purgeTokens(userId) {
+  store.db.apiTokens = store.db.apiTokens.filter((t) => t.userId !== userId);
+  store.save();
+}
+
+/** Resolve `Authorization: Bearer cp_...` to { user, token } or null. */
+function fromBearer(req) {
+  const m = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || '');
+  if (!m || !m[1].startsWith(TOKEN_PREFIX)) return null;
+  const key = tokenKey(m[1]);
+  const token = store.db.apiTokens.find((t) => t.key.length === key.length && crypto.timingSafeEqual(Buffer.from(t.key), Buffer.from(key)));
+  if (!token) return null;
+  const user = store.db.users.find((u) => u.id === token.userId);
+  if (!user) return null;
+  // Agents make many calls; only touch the database once a minute.
+  if (!token.lastUsedAt || Date.now() - Date.parse(token.lastUsedAt) > 60 * 1000) {
+    token.lastUsedAt = new Date().toISOString();
+    store.save();
+  }
+  return { user, token };
+}
+
 function setCookie(res, token, secure) {
   const parts = [`${COOKIE}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${SESSION_TTL_MS / 1000}`];
   if (secure) parts.push('Secure');
@@ -152,6 +216,11 @@ module.exports = {
   login,
   logout,
   purgeSessions,
+  listTokens,
+  createToken,
+  revokeToken,
+  purgeTokens,
+  fromBearer,
   userFromRequest,
   publicUser,
   setCookie,

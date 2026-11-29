@@ -7,6 +7,7 @@ import server from './views/server.js';
 import network from './views/network.js';
 import users from './views/users.js';
 import settings from './views/settings.js';
+import agents from './views/agents.js';
 import { checkForUpdates } from './update.js';
 
 const app = document.getElementById('app');
@@ -18,6 +19,7 @@ const routes = [
   [/^network$/, network, true],
   [/^users$/, users, true],
   [/^settings$/, settings],
+  [/^agents$/, agents],
 ];
 
 let cleanup = null;
@@ -86,7 +88,8 @@ function renderSidebar() {
         : ''}
       <nav class="nav">
         ${link('', 'dashboard', 'Dashboard')} ${state.user.admin ? link('network', 'network', 'Network') : ''}
-        ${state.user.admin ? link('users', 'users', 'Users') : ''} ${link('settings', 'settings', 'Settings')}
+        ${state.user.admin ? link('users', 'users', 'Users') : ''} ${link('agents', 'bot', 'AI agents')}
+        ${link('settings', 'settings', 'Settings')}
       </nav>
       <div class="side-section">
         <span>Servers</span>${state.user.admin ? html`<a href="#/new" title="New server">${icon('plus')}</a>` : ''}
