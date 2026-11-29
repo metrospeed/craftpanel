@@ -165,6 +165,7 @@ class ServerManager extends EventEmitter {
       hostname: '',
       backup: { enabled: false, intervalHours: 24, keep: 7 },
       restartAt: '',
+      modpack: opts.modpack?.info || null,
       installState: 'installing',
       createdAt: new Date().toISOString(),
     };
@@ -182,22 +183,36 @@ class ServerManager extends EventEmitter {
     this.emit('changed');
 
     if (opts.world) this.log(id, 'Imported the uploaded world.');
-    this.install(id, { eula: !!opts.eula }).catch(() => {});
+    this.install(id, { eula: !!opts.eula, modpack: opts.modpack }).catch(() => {});
     return server;
   }
 
-  async install(id, { eula = false } = {}) {
+  /** Install (or reinstall) the server software. `modpack` is only passed on creation. */
+  async install(id, { eula = false, modpack = null } = {}) {
     const server = this.get(id);
     if (this.isRunning(id)) throw httpError(409, 'Stop the server before reinstalling');
-    const provider = providers.get(server.type);
+    let provider = providers.get(server.type);
     const dir = this.dir(id);
     const log = (l) => this.log(id, l);
     server.installState = 'installing';
     delete server.installError;
     store.save();
     this.setStatus(id, 'installing');
-    log(`Installing ${provider.name} ${server.mcVersion}${server.loaderVersion ? ' / ' + server.loaderVersion : ''}...`);
+    let pack = null;
     try {
+      if (modpack) {
+        const modpacks = require('./modpacks');
+        log(`Installing modpack ${server.modpack?.name || ''}${server.modpack?.version ? ' ' + server.modpack.version : ''}...`);
+        pack = await modpacks.fetchPack(modpack, log);
+        // The pack's own index is authoritative for the loader and versions.
+        const need = modpacks.loaderOf(pack.index);
+        server.type = need.type;
+        server.mcVersion = need.mcVersion;
+        server.loaderVersion = await modpacks.loaderVersionId(need.type, need.mcVersion, need.loader);
+        provider = providers.get(server.type);
+        store.save();
+      }
+      log(`Installing ${provider.name} ${server.mcVersion}${server.loaderVersion ? ' / ' + server.loaderVersion : ''}...`);
       const needsJava = ['forge', 'neoforge', 'velocity'].includes(server.type);
       const javaBin = needsJava ? await this.javaFor(server, log) : null;
       const result = await provider.install({
@@ -210,6 +225,7 @@ class ServerManager extends EventEmitter {
       server.launch = result.launch;
       if (result.loaderVersion) server.loaderVersion = result.loaderVersion;
       if (result.build) server.build = result.build;
+      if (pack) await require('./modpacks').apply(pack, dir, log);
       if (eula) fs.writeFileSync(path.join(dir, 'eula.txt'), `# Accepted via CraftPanel on ${new Date().toISOString()}\neula=true\n`);
       if (!provider.proxy && server.type !== 'custom') {
         const propsFile = path.join(dir, 'server.properties');
@@ -224,6 +240,12 @@ class ServerManager extends EventEmitter {
       server.installState = 'failed';
       server.installError = err.message;
       log(`Installation failed: ${err.message}`);
+    } finally {
+      if (modpack) {
+        const { discard } = require('./modpacks');
+        discard(pack);
+        discard(modpack);
+      }
     }
     store.save();
     this.setStatus(id, 'stopped');

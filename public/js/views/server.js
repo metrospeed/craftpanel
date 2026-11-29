@@ -55,7 +55,7 @@ export default async function server(page, id, tab = 'console') {
       ${typeIcon(s.type, 44)}
       <div class="grow" style="min-width:0">
         <div class="row" style="gap:12px"><h1>${s.name}</h1>${statusBadge(st)}</div>
-        <div class="sub">${typeName(s.type)} ${s.mcVersion}${s.loaderVersion ? ` · ${s.loaderVersion}` : ''}${s.isProxy ? ' · network proxy' : ''}</div>
+        <div class="sub">${s.modpack ? `${s.modpack.name}${s.modpack.version ? ' ' + s.modpack.version : ''} · ` : ''}${typeName(s.type)} ${s.mcVersion}${s.loaderVersion ? ` · ${s.loaderVersion}` : ''}${s.isProxy ? ' · network proxy' : ''}</div>
       </div>
       <div class="btn-group">
         ${st === 'stopped' || st === 'crashed'
