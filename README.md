@@ -8,6 +8,7 @@ A self-hosted web panel for running Minecraft servers on a Linux machine, in the
 - **Modpacks**: pick a Fabric, Forge or NeoForge modpack from Modrinth (or upload a `.mrpack`) and CraftPanel installs the right loader and Minecraft version, the pack's server-side mods and its config overrides.
 - **One domain for everything (Velocity)**: turn on the network and CraftPanel runs a Velocity proxy and keeps every config file in sync. Players join `play.example.com`, switch servers with `/server survival`, or go straight to `survival.play.example.com`.
 - **Backups**: one-click and scheduled `.tar.gz` backups (taken safely while the server runs), retention, download, one-click restore, and an optional second copy on a NAS (local backups stay for quick restores).
+- **AI agents (MCP)**: connect Claude Code, Codex, Cursor or any MCP client by pasting one block of setup instructions into it.
 - **Live console** with colours and command history, CPU/RAM/player stats, a file manager with editor, upload (drag and drop), zip extraction, a `server.properties` editor with a MOTD designer (colours, bold/italic/underline, scrambled text, gradients on the network MOTD, centring and a live server-list preview), server icon upload (any image, converted to 64×64 with a cropper), daily scheduled restarts, auto-restart on crash, and multiple users with per-server access.
 
 ## Install
@@ -98,6 +99,15 @@ Backend servers listen on `127.0.0.1` only, so nobody can bypass the proxy. Vani
 
 **DNS:** create an `A` record for `play.example.com` pointing at your public IP, and a wildcard `A` record `*.play.example.com` if you want per-server addresses. On Cloudflare use "DNS only" (grey cloud). Forward TCP 25565 on your router to the machine. The Network page shows the exact records to create.
 
+### AI agents (MCP)
+
+CraftPanel has a built-in [MCP](https://modelcontextprotocol.io) server, so an AI agent (Claude Code, Codex, Cursor, Gemini CLI, Claude Desktop…) can manage your servers for you: "install EssentialsX on survival and restart it", "why did creative crash?", "set the difficulty to hard everywhere".
+
+1. Open **AI agents** in the sidebar, give the agent a name, choose **Full** or **Read only** access and click **Create setup instructions**.
+2. Copy the text it shows and paste it into your agent's chat. It contains the URL, the token and the setup steps for each common agent, so the agent adds CraftPanel to its own MCP settings. Or run the Claude Code command / copy the JSON config yourself.
+
+The endpoint is `http(s)://<panel>/mcp` (Streamable HTTP) with an `Authorization: Bearer cp_…` header. Agents can list servers and read their status and console, start/stop/restart, run console commands, read and edit files and `server.properties`, search/install/update plugins and mods from Modrinth, and take and restore backups; administrators' agents can also create servers. A token acts as the user who created it and can never do more than that user can in the panel. Read-only tokens only get the tools that look at things. Tokens are shown once, stored hashed, and can be revoked on the same page. Use HTTPS (see below) if an agent connects over the internet.
+
 ## Ports
 
 | Port | Used by |
@@ -117,6 +127,7 @@ Backend servers listen on `127.0.0.1` only, so nobody can bypass the proxy. Vani
   and set `CP_HOST=127.0.0.1` in `/etc/craftpanel.env` so the panel is only reachable through Caddy.
 - Anyone with access to a server can upload plugins/mods, which run as the `craftpanel` user. Only give server access to people you trust.
 - Only administrators can create/delete servers or change Java paths, JVM flags, memory, ports and the network.
+- AI agent tokens (**AI agents** page) have the same access as the user who made them. Revoke a token there as soon as you stop using that agent.
 
 ## Files and service
 

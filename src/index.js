@@ -56,6 +56,12 @@ app.post('/api/auth/logout', csrf, (req, res) => {
   res.json({ ok: true });
 });
 
+// MCP server for AI agents (token auth, no cookies) -------------------------
+
+app.use('/mcp', require('./mcp').router);
+// Agents probe these for OAuth after a 401; answer plainly instead of with the SPA.
+app.use('/.well-known', (req, res) => res.status(404).json({ error: 'Not found' }));
+
 // Authenticated API ---------------------------------------------------------
 
 app.use('/api', auth.requireAuth);

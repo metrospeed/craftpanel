@@ -306,3 +306,8 @@ td.actions { text-align: right; white-space: nowrap; }
 .crop-preview.big { width: 128px; height: 128px; }
 .server-list-card { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .server-list-card .motd-preview { width: 100%; }
+
+/* AI agents (MCP) setup snippets */
+.mcp-block { position: relative; }
+.mcp-block textarea { width: 100%; padding-right: 84px; white-space: pre-wrap; word-break: break-all; }
+.mcp-block [data-copy] { position: absolute; top: 8px; right: 8px; }

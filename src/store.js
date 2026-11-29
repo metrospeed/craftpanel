@@ -7,6 +7,8 @@ const { paths } = require('./config');
 const defaults = () => ({
   users: [],
   sessions: {},
+  // Personal access tokens for AI agents (MCP). Only a SHA-256 of each token is kept.
+  apiTokens: [],
   servers: [],
   network: {
     enabled: false,

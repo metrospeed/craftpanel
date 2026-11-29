@@ -28,6 +28,10 @@ const EDITABLE = [
   'javaPath', 'jar', 'hostname', 'backup', 'restartAt',
 ];
 
+// Settings any user with access may change; the rest (Java path, JVM flags,
+// ports, memory...) can run arbitrary code or affect the host, so admin only.
+const USER_FIELDS = ['autostart', 'autoRestart', 'backup', 'restartAt'];
+
 function httpError(status, message) {
   const err = new Error(message);
   err.status = status;
@@ -533,3 +537,4 @@ class ServerManager extends EventEmitter {
 module.exports = new ServerManager();
 module.exports.slugify = slugify;
 module.exports.httpError = httpError;
+module.exports.USER_FIELDS = USER_FIELDS;

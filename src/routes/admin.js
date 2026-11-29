@@ -27,6 +27,19 @@ router.post('/account/password', (req, res) => {
   res.json({ ok: true });
 });
 
+// AI agent (MCP) tokens: each user manages their own ----------------------
+
+router.get('/agent-tokens', (req, res) => res.json(auth.listTokens(req.user.id)));
+
+router.post('/agent-tokens', (req, res) => {
+  res.status(201).json(auth.createToken(req.user, { name: req.body?.name, readOnly: !!req.body?.readOnly }));
+});
+
+router.delete('/agent-tokens/:tid', (req, res) => {
+  auth.revokeToken(req.user.id, req.params.tid);
+  res.json({ ok: true });
+});
+
 // Network ------------------------------------------------------------------
 
 router.get('/network', requireAdmin, (req, res) => res.json(network.status()));
@@ -67,6 +80,7 @@ router.delete('/users/:uid', requireAdmin, (req, res) => {
   if (req.params.uid === req.user.id) throw servers.httpError(400, 'You cannot delete your own account');
   store.db.users = store.db.users.filter((u) => u.id !== req.params.uid);
   auth.purgeSessions(req.params.uid);
+  auth.purgeTokens(req.params.uid);
   res.json({ ok: true });
 });
 
