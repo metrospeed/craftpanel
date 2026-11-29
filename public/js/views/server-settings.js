@@ -99,6 +99,15 @@ export default async function settingsTab(el, s) {
                 Currently ${typeName(s.type)} <b>${s.mcVersion}</b>${s.loaderVersion ? html` with loader <b>${s.loaderVersion}</b>` : ''}${s.build ? html`, build ${s.build}` : ''}.
                 Reinstalling downloads the server again; worlds, configs, plugins and mods are kept.
               </p>
+              ${s.modpack
+                ? html`<p class="muted" style="margin:0">
+                    Installed from the modpack
+                    ${s.modpack.slug
+                      ? html`<a href="https://modrinth.com/modpack/${s.modpack.slug}" target="_blank" rel="noopener"><b>${s.modpack.name}</b></a>`
+                      : html`<b>${s.modpack.name}</b>`}${s.modpack.version ? html` <b>${s.modpack.version}</b>` : ''}.
+                    Changing the Minecraft or loader version can break the pack's mods.
+                  </p>`
+                : ''}
               <div class="row"><button class="btn" id="reinstall" ${s.type === 'custom' ? 'disabled' : ''}>${icon('refresh')}Change version / reinstall…</button></div>
             </div>
             <div class="card card-body stack" style="margin-top:16px;border-color:rgba(248,81,73,.35)">
